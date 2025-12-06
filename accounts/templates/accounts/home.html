@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Home" %}{% endblock %}
+
+{% block content %}
+
+<!-- ===== Real-Time Sensor Section ===== -->
+<div class="container mt-5">
+  <h2 class="fw-bold text-success text-center">Welcome, {{ user.username }} 👋</h2>
+  <p class="text-muted text-center">Live real-time farm environment overview</p>
+
+  <div class="row justify-content-center g-4 mt-4">
+
+    <div class="col-md-3 col-sm-6">
+      <div class="card p-3 text-center shadow-sm h-100">
+        <h5 class="fw-bold">Temperature</h5>
+        <p id="temp" class="display-6 fw-bold">{{ sensor_data.temperature }}°C</p>
+      </div>
+    </div>
+
+    <div class="col-md-3 col-sm-6">
+      <div class="card p-3 text-center shadow-sm h-100">
+        <h5 class="fw-bold">Humidity</h5>
+        <p id="humid" class="display-6 fw-bold">{{ sensor_data.humidity }}%</p>
+      </div>
+    </div>
+
+    <div class="col-md-3 col-sm-6">
+      <div class="card p-3 text-center shadow-sm h-100">
+        <h5 class="fw-bold">Soil Moisture</h5>
+        <p id="moist" class="display-6 fw-bold">{{ sensor_data.moisture }}%</p>
+      </div>
+    </div>
+
+    <div class="col-md-3 col-sm-6">
+      <div class="card p-3 text-center shadow-sm h-100">
+        <h5 class="fw-bold">Air Quality</h5>
+        <p id="air" class="display-6 fw-bold">{{ sensor_data.air_quality }}</p>
+      </div>
+    </div>
+
+  </div>
+
+  <p class="text-center text-muted small mt-3">
+    🔄 Data updates every 5 seconds
+  </p>
+</div>
+
+<!-- ===== Summary Section ===== -->
+<div class="container mt-5">
+  <div class="row g-4 justify-content-center">
+
+    <div class="col-md-3 col-sm-6">
+      <div class="card p-3 shadow-sm h-100">
+        <h6 class="text-secondary">Last Recommended Crop</h6>
+        <p id="last_recommended_crop" class="fw-semibold">Loading…</p>
+      </div>
+    </div>
+
+    <div class="col-md-3 col-sm-6">
+      <div class="card p-3 shadow-sm h-100">
+        <h6 class="text-secondary">Last Detected Disease</h6>
+        <p id="last_detected_disease" class="fw-semibold">Loading…</p>
+      </div>
+    </div>
+
+    <div class="col-md-3 col-sm-6 text-center">
+      <div class="card p-3 shadow-sm h-100">
+        <h6 class="text-secondary">Latest ESP32-CAM Image</h6>
+        <img id="last_camera_image"
+             src="/static/images/farm_bg.jpg"
+             class="img-fluid rounded mt-2"
+             style="max-height:170px; object-fit:cover;">
+      </div>
+    </div>
+
+    <div class="col-md-3 col-sm-6">
+      <div class="card p-3 shadow-sm h-100">
+        <h6 class="text-secondary">Motor State</h6>
+        <p id="current_motor_state" class="fw-semibold">Loading…</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ===== Project Details Section (restored) ===== -->
+<section class="mt-5 py-5 bg-light">
+  <div class="container">
+    <h2 class="text-center fw-bold mb-4 text-success">🌾 Smart Farming Solution Overview</h2>
+
+    <div class="scrolling-section">
+
+      <div class="scroll-item fade-in">
+        <h4 class="fw-bold text-dark">🔍 About the Project</h4>
+        <p class="text-muted">
+          Our Smart Farming system integrates IoT and AI to monitor soil moisture,
+          temperature, humidity, and air quality in real time. The system automates
+          irrigation control and crop recommendation to ensure optimal growth and
+          efficient water usage.
+        </p>
+      </div>
+
+      <div class="scroll-item fade-in">
+        <h4 class="fw-bold text-dark">⚙️ Architecture Overview</h4>
+        <p class="text-muted">
+          Data is collected from sensors connected to NodeMCU and transmitted to the
+          Django Cloud Server via APIs. The Django app processes and displays this data in real time,
+          while AI models recommend the best crop.
+        </p>
+      </div>
+
+      <div class="scroll-item fade-in">
+        <h4 class="fw-bold text-dark">💡 Key Features</h4>
+        <ul class="text-muted">
+          <li>🌡️ Real-time environmental monitoring</li>
+          <li>🤖 AI-based crop recommendation</li>
+          <li>🚿 Automated irrigation based on soil moisture</li>
+          <li>📈 Data visualization dashboard</li>
+          <li>☁️ Cloud-based storage & remote control</li>
+        </ul>
+      </div>
+
+      <div class="scroll-item fade-in">
+        <h4 class="fw-bold text-dark">🧠 AI & Prediction System</h4>
+        <p class="text-muted">
+          Our AI engine analyzes soil and weather data to predict the best crop,
+          and provides nutrient balance and irrigation guidance.
+        </p>
+      </div>
+
+      <div class="scroll-item fade-in">
+        <h4 class="fw-bold text-dark">🚀 Future Scope</h4>
+        <p class="text-muted">
+          Future upgrades include advanced CNN models for disease detection and
+          mobile notifications for irrigation alerts.
+        </p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<style>
+.card { transition: all 0.3s ease; }
+.card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 6px 16px rgba(0,0,0,0.1);
+}
+
+.scroll-item {
+  margin-bottom: 40px;
+  opacity: 0;
+  transform: translateY(30px);
+  transition: all 0.8s ease-out;
+}
+
+.scroll-item.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+html { scroll-behavior: smooth; }
+</style>
+
+<script>
+function updateSensorData() {
+  fetch('/home/?ajax=1')
+    .then(res => res.json())
+    .then(data => {
+
+      document.getElementById('temp').innerText = data.temperature + "°C";
+      document.getElementById('humid').innerText = data.humidity + "%";
+      document.getElementById('moist').innerText = data.moisture + "%";
+      document.getElementById('air').innerText = data.air_quality;
+
+      document.getElementById('last_recommended_crop').innerText =
+        data.recommended_crop || "No recommendation yet";
+
+      document.getElementById('last_detected_disease').innerText =
+        data.detected_disease || "No disease detected";
+
+      const imgEl = document.getElementById('last_camera_image');
+      imgEl.src = data.camera_image_url || "/static/images/farm_bg.jpg";
+
+      document.getElementById('current_motor_state').innerText =
+        data.motor_state || "Unknown";
+    })
+    .catch(err => console.error("Error:", err));
+}
+
+updateSensorData();
+setInterval(updateSensorData, 5000);
+
+const fadeElements = document.querySelectorAll('.scroll-item');
+window.addEventListener('scroll', () => {
+  fadeElements.forEach(el => {
+    if (el.getBoundingClientRect().top < window.innerHeight - 100) {
+      el.classList.add('visible');
+    }
+  });
+});
+</script>
+
+{% endblock %}

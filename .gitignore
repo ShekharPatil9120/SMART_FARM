@@ -1,0 +1,26 @@
+venv/
+__pycache__/
+*.tflite
+*.onnx
+*.h5
+*.pt
+*.pkl
+*.pickle
+*.log
+*.sqlite3
+*.zip
+*.tar
+*.gz
+*.whl
+*.pb
+
+# VSCode
+.vscode/
+
+# TensorFlow temp
+*.ckpt
+checkpoint/
+
+# OS files
+Thumbs.db
+.DS_Store
