@@ -1,0 +1,106 @@
+name: Smart Farm CI - Security & Quality Check
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+
+  python-checks:
+    name: Python Security & Quality
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout your code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install flask
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install bandit flake8 safety
+
+      - name: Bandit - Python Security Scan
+        run: |
+          bandit -r . -x ./venv,./env,./.git --severity-level medium
+
+      - name: Safety - Check for Vulnerable Packages
+        run: safety check
+        continue-on-error: true
+
+      - name: Flake8 - Python Code Quality
+        run: |
+          flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics \
+            --exclude=venv,env,.git,__pycache__
+        continue-on-error: true
+
+  secret-scan:
+    name: Detect Leaked Secrets & API Keys
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout your code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: TruffleHog - Scan for Secrets
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          base: HEAD~1
+          head: HEAD
+          extra_args: --only-verified
+
+  frontend-checks:
+    name: HTML & JS Quality Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout your code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install frontend tools
+        run: npm install -g htmlhint jshint
+
+      - name: HTMLHint - Check HTML Quality
+        run: |
+          find . -name "*.html" -not -path "*/venv/*" | xargs htmlhint || true
+
+      - name: JSHint - Check JavaScript Quality
+        run: |
+          find . -name "*.js" -not -path "*/venv/*" | xargs jshint --esversion=6 || true
+
+  dependency-check:
+    name: Dependency Vulnerability Report
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout your code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install pip-audit
+        run: pip install pip-audit
+
+      - name: pip-audit - Full Dependency Audit
+        run: |
+          if [ -f requirements.txt ]; then
+            pip-audit -r requirements.txt --format=markdown
+          else
+            echo "No requirements.txt found — skipping audit."
+          fi
+        continue-on-error: true
